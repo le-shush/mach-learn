@@ -1,6 +1,9 @@
-// store.js — progress. The browser holds a working copy so the app runs offline;
-// a private GitHub repo holds the real record. Both go through E.store, so a
-// hosted database can replace the GitHub back end later without touching lessons.
+// store.js — progress. The browser holds a working copy so the app runs offline.
+// The real record lives outside the browser, in one of two places depending on where
+// the app runs:
+//   · opened from its own web address or installed as an app → a private GitHub repo
+//   · opened as a page inside Claude → that page's own database, under the viewer's account
+// Lessons only ever talk to E.store, so another back end can be added here later.
 (function () {
   'use strict';
   const E = window.E, KEY = 'machlearn.v1', TKEY = 'machlearn.token', API = 'https://api.github.com';
@@ -60,14 +63,27 @@
     return out;
   }
 
+  // Take in a copy from outside. Lesson screens hold references into `state`, so the objects are
+  // only replaced when the merge really changed something, and then the screen is redrawn.
+  function adopt(remote) {
+    const mine = JSON.stringify(pick(state)), merged = merge(state, fill(remote));
+    if (JSON.stringify(merged) === mine) return false;
+    Object.assign(state, merged); E.lang = state.lang; ls.set(KEY, JSON.stringify(state));
+    if (store.onMerged) store.onMerged();
+    return true;
+  }
+
   const b64e = (s) => { const b = new TextEncoder().encode(s); let o = ''; for (let i = 0; i < b.length; i += 0x8000) o += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(o); };
   const b64d = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
 
   const store = (E.store = {
     status: 'off', last: null, sha: null, dirty: false, listeners: [], timer: null, onMerged: null,
+    kind: null,                                            // 'github' | 'claude' | null (browser only)
+    inClaude: !!(window.claude && window.claude.use),      // running as a page inside Claude
     token() { return ls.get(TKEY) || ''; },
     setToken(t) { if (t) ls.set(TKEY, t.trim()); else ls.del(TKEY); },
-    configured() { const g = state.gh; return !!(g.owner && g.repo && store.token()); },
+    github() { const g = state.gh; return !store.inClaude && !!(g.owner && g.repo && store.token()); },
+    configured() { return store.kind === 'claude' || store.github(); },
     on(fn) { store.listeners.push(fn); },
     set(status) { store.status = status; store.listeners.forEach((fn) => fn(status)); },
 
@@ -75,7 +91,7 @@
     save(push) {
       state.updated = new Date().toISOString();
       ls.set(KEY, JSON.stringify(state));
-      if (push && store.configured()) { store.dirty = true; clearTimeout(store.timer); store.timer = setTimeout(() => store.push(), 4000); }
+      if (push && store.configured()) { store.dirty = true; clearTimeout(store.timer); store.timer = setTimeout(() => store.push(), store.kind === 'claude' ? 1500 : 4000); }
     },
     savePrefs() { ls.set(KEY, JSON.stringify(state)); },
 
@@ -85,8 +101,9 @@
 
     // Read the repo copy and merge it into this browser's copy. Returns true when in step.
     async pull() {
-      if (!store.configured()) { store.set('off'); return false; }
-      store.set('busy');
+      if (store.kind === 'claude') return claudePush();   // the live listener already keeps this copy merged
+      if (!store.github()) { store.set('off'); return false; }
+      store.kind = 'github'; store.set('busy');
       let res;
       try { res = await fetch(store.url(), { headers: store.headers(), cache: 'no-store' }); } catch (e) { return store.fail(null); }
       if (res.status === 404) {
@@ -99,9 +116,8 @@
       let remote;
       try { const j = await res.json(); store.sha = j.sha; remote = JSON.parse(b64d(j.content)); } catch (e) { remote = null; }
       if (remote && remote.v === 1) {
-        const before = JSON.stringify(pick(remote)), mine = JSON.stringify(pick(state)), merged = merge(state, remote);
-        Object.assign(state, merged); E.lang = state.lang; ls.set(KEY, JSON.stringify(state));
-        if (JSON.stringify(pick(state)) !== mine && store.onMerged) store.onMerged();
+        const before = JSON.stringify(pick(remote));
+        adopt(remote);
         if (JSON.stringify(pick(state)) !== before) return store.push();
       } else return store.push();
       store.dirty = false; store.last = new Date(); store.set('ok'); return true;
@@ -109,14 +125,16 @@
 
     // Write this browser's copy to the repo. If the repo copy moved on, merge and retry once.
     async push(retried) {
-      if (!store.configured()) { store.set('off'); return false; }
-      clearTimeout(store.timer); store.set('busy');
+      clearTimeout(store.timer);
+      if (store.kind === 'claude') return claudePush();
+      if (!store.github()) { store.set('off'); return false; }
+      store.set('busy');
       const body = { message: 'progress: ' + E.day() + ' · ' + state.xp + ' XP', content: b64e(JSON.stringify(pick(state), null, 1) + '\n') };
       if (store.sha) body.sha = store.sha;
       let res;
       try { res = await fetch(store.url(), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, store.headers()), body: JSON.stringify(body) }); } catch (e) { store.dirty = true; return store.fail(null); }
       if ((res.status === 409 || res.status === 422) && !retried) {
-        try { const g = await fetch(store.url(), { headers: store.headers(), cache: 'no-store' }); if (g.ok) { const j = await g.json(); store.sha = j.sha; const remote = JSON.parse(b64d(j.content)); if (remote && remote.v === 1) { Object.assign(state, merge(state, remote)); ls.set(KEY, JSON.stringify(state)); if (store.onMerged) store.onMerged(); } } } catch (e) { /* fall through to the retry */ }
+        try { const g = await fetch(store.url(), { headers: store.headers(), cache: 'no-store' }); if (g.ok) { const j = await g.json(); store.sha = j.sha; const remote = JSON.parse(b64d(j.content)); if (remote && remote.v === 1) adopt(remote); } } catch (e) { /* fall through to the retry */ }
         return store.push(true);
       }
       if (!res.ok) { store.dirty = true; return store.fail(res); }
@@ -128,16 +146,53 @@
     importText(text) {
       let o; try { o = JSON.parse(text); } catch (e) { return false; }
       if (!o || o.v !== 1 || typeof o.lessons !== 'object') return false;
-      Object.assign(state, merge(state, fill(o))); E.lang = state.lang; store.save(true); return true;
+      adopt(o); store.save(true); return true;
     },
     // Erase everything, here and in the repo. The one place where a copy is overwritten instead of merged.
     async reset() {
       const keep = { gh: state.gh, lang: state.lang, easy: state.easy, lens: state.lens, crt: state.crt };
       for (const k in state) delete state[k];
       Object.assign(state, blank(), keep); store.save(false);
-      if (store.configured()) await store.push();
-    }
+      if (store.kind === 'claude') { try { const body = pick(state); await C.doc.set(JSON.parse(JSON.stringify(body))); C.remote = canon(body); store.set('ok'); } catch (e) { store.set('err'); } }
+      else if (store.configured()) await store.push();
+    },
+    // Called once at start-up: connect to whichever outside record this copy of the app can reach.
+    start() { if (store.inClaude) claudeStart(); else if (store.github()) store.pull(); }
   });
+
+  /* ---------- back end: the page's own database inside Claude ----------
+     One document per viewer, in that viewer's private area. A live listener merges in
+     progress made on other devices; writes go out one at a time and only when something changed. */
+  const C = { doc: null, confirmed: false, writing: false, again: false, dead: false, remote: null };
+  const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, key) => { o[key] = x[key]; return o; }, {}) : x));
+  async function claudeStart() {
+    let db = null, id = null;
+    try { const user = await window.claude.use('user'); db = await window.claude.use('db'); id = user ? await user.id() : null; } catch (e) { db = null; }
+    if (!db || !id) return;                       // not offered in this view: the browser copy is all there is
+    C.doc = db.doc('data/users/' + id + '/progress'); store.kind = 'claude'; store.set('busy');
+    const slow = setTimeout(() => { if (!C.confirmed) store.set('offline'); }, 10000);
+    C.doc.onSnapshot((snap) => {
+      const remote = snap.exists ? snap.data() : null;
+      if (remote && remote.v === 1) {
+        C.remote = canon(pick(remote));
+        adopt(JSON.parse(JSON.stringify(remote)));   // snapshots are frozen: work on a copy
+      }
+      // Until the database itself has answered, an empty result proves nothing: do not write over it.
+      if (!snap.metadata || !snap.metadata.fromCache) { clearTimeout(slow); C.confirmed = true; claudePush(); }
+    }, () => { clearTimeout(slow); C.dead = true; store.set('err'); });
+  }
+  async function claudePush() {
+    if (!C.doc || C.dead) return false;
+    if (!C.confirmed) { store.dirty = true; return false; }
+    if (C.writing) { C.again = true; return false; }
+    const body = pick(state), txt = canon(body);
+    if (!state.updated || txt === C.remote) { store.dirty = false; if (state.updated) store.last = store.last || new Date(); store.set('ok'); return true; }
+    C.writing = true; store.set('busy');
+    try { await C.doc.set(JSON.parse(JSON.stringify(body))); C.remote = txt; store.dirty = false; store.last = new Date(); store.set('ok'); }
+    catch (e) { store.dirty = true; store.set('err'); }
+    C.writing = false; if (C.again) { C.again = false; claudePush(); }
+    return true;
+  }
   window.addEventListener('online', () => { if (store.dirty) store.push(); });
 
   /* ---------- lesson progress, XP, sessions ---------- */

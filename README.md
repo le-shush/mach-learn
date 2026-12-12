@@ -20,10 +20,15 @@ It is a static site with no build step. Serve the folder with anything:
 python3 -m http.server 8000      # then open http://localhost:8000
 ```
 
+## Install it
+
+Opened at its own address, the site can be installed like an app: the browser's install
+button on a computer, "Add to Home Screen" on a phone. Its pages then work offline.
+
 ## Saving
 
 Progress is kept in the browser. To keep it safe from a cleared cache, and to carry it
-between computers, connect a private GitHub repository in **Settings**: the app then
+between devices, connect a private GitHub repository in **Settings**: the app then
 reads and writes one file, `progress.json`, through GitHub's API. The access token is
 typed there, stays in that browser, and is sent only to GitHub. Create a fine-grained
 token limited to that one repository with "Contents: read and write".
@@ -38,4 +43,4 @@ token limited to that one repository with "Contents: read and write".
 
 - Charts: [Apache ECharts](https://echarts.apache.org) (Apache-2.0), in `vendor/`.
 - Fonts: Press Start 2P, JetBrains Mono, IBM Plex Sans (SIL Open Font License 1.1), in `fonts/`.
-- Python in the browser: [Pyodide](https://pyodide.org) (MPL-2.0), loaded from jsDelivr on first use.
+- Python in the browser: [Skulpt](https://skulpt.org) (MIT), loaded from jsDelivr on first use.

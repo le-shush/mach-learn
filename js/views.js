@@ -7,6 +7,8 @@
   const arcade = (txt, cls) => '<span class="arcade' + (cls ? ' ' + cls : '') + '" data-text="' + esc(txt) + '">' + esc(txt) + '</span>';
   const cont = (label) => E.el('<div class="cont"><button class="btn">' + label + '</button></div>');
   E.rt = {}; // per-lesson memory that survives a re-render (language switch), not a reload
+  // Which message describes the save status, given where progress is being kept.
+  const syncKey = () => { const st = E.store.status, c = E.store.kind === 'claude'; return c && st === 'ok' ? 'sync_ok_c' : c && (st === 'err' || st === 'auth' || st === 'nf') ? 'sync_err_c' : { off: 'sync_off', ok: 'sync_ok', busy: 'sync_busy', offline: 'sync_offline', auth: 'sync_auth', nf: 'sync_nf', err: 'sync_err' }[st]; };
 
   /* ---------- top bar ---------- */
   E.hud = () => {
@@ -14,7 +16,7 @@
     const dots = m.lessons.map((l) => '<i class="' + (E.peek(l.id).done ? 'on' : nx && nx.id === l.id ? 'now' : '') + '"></i>').join('');
     const nav = [['map', 'nav_map'], ['review', 'nav_review'], ['codex', 'nav_codex'], ['gym', 'nav_gym'], ['prefs', 'nav_settings']]
       .map(([h, k]) => '<a href="#' + h + '"' + (page === h ? ' class="on" aria-current="page"' : '') + '>' + E.s(k) + (h === 'review' && due ? '<span class="due">' + due + '</span>' : '') + '</a>').join('');
-    const st = E.store.status, sk = { off: 'sync_off', ok: 'sync_ok', busy: 'sync_busy', offline: 'sync_offline', auth: 'sync_auth', nf: 'sync_nf', err: 'sync_err' }[st];
+    const st = E.store.status, sk = syncKey();
     const tg = (id, on, label, title) => '<button id="' + id + '" aria-pressed="' + (on ? 'true' : 'false') + '"' + (title ? ' title="' + title + '"' : '') + '>' + label + '</button>';
     $('#hud').innerHTML =
       '<a class="brand" href="#title" aria-label="Mach Learn">' + E.spr('logo', E.css('--amber'), 2) + arcade('MACH LEARN') + '</a>' +
@@ -39,7 +41,9 @@
     if (b.id === 'tLang') E.render(); else E.hud();
     const again = $('#' + b.id); if (again) again.focus();
   });
-  E.store.on(() => E.hud());
+  // The save status, as one line for the settings page; it is refreshed whenever the status changes.
+  const syncLine = () => { const st = E.store; return '<p class="mono" id="syncmsg" role="status"><span class="' + (st.status === 'ok' ? 'okc' : st.status === 'off' || st.status === 'busy' ? 'dimc' : 'koc') + '">' + (st.status === 'ok' ? '● ' : '○ ') + E.s(syncKey()) + '</span>' + (st.last ? ' · ' + E.s('sync_last', st.last.toLocaleTimeString()) : '') + '</p>'; };
+  E.store.on(() => { E.hud(); const m = $('#syncmsg'); if (m) m.outerHTML = syncLine(); });
 
   /* ---------- title ---------- */
   function startTarget() {
@@ -354,28 +358,31 @@
   /* ---------- settings (its address is #prefs, because some hosts reserve the word settings) ---------- */
   E.views.prefs = (root) => {
     const s = E.state, g = s.gh, st = E.store, hasTok = !!st.token();
-    const msg = { off: 'sync_off', ok: 'sync_ok', busy: 'sync_busy', offline: 'sync_offline', auth: 'sync_auth', nf: 'sync_nf', err: 'sync_err' }[st.status];
+    const status = syncLine();
     root.innerHTML = '<div class="page"><h1>' + arcade(E.s('set_h')) + '</h1>' +
       '<h2>' + E.s('set_lang') + '</h2><div class="seg" role="group"><button data-lang="en" aria-pressed="' + (s.lang === 'en') + '">English</button><button data-lang="es" aria-pressed="' + (s.lang === 'es') + '">Español</button></div>' +
       '<h2>' + E.s('set_view') + '</h2><div class="tg" role="group" id="viewtg">' + [['easy', E.s('easy')], ['lens', E.s('lens')], ['crt', E.s('crt')]].map(([k, l]) => '<button data-pref="' + k + '" aria-pressed="' + !!s[k] + '">' + l + '</button>').join('') + '</div><p class="small">' + E.s('set_view_help') + '</p>' +
-      '<h2>' + E.s('set_save_h') + '</h2><p>' + E.s('set_save_lead') + '</p>' +
-      '<p class="mono" id="syncmsg" role="status"><span class="' + (st.status === 'ok' ? 'okc' : st.status === 'off' || st.status === 'busy' ? 'dimc' : 'koc') + '">' + (st.status === 'ok' ? '● ' : '○ ') + E.s(msg) + '</span>' + (st.last ? ' · ' + E.s('sync_last', st.last.toLocaleTimeString()) : '') + '</p>' +
+      '<h2>' + E.s('set_save_h') + '</h2>' + (st.inClaude ? '<p>' + E.s('set_save_claude') + '</p>' + status + '<p class="small">' + E.s('set_save_claude_gh') + '</p>' : '<p>' + E.s('set_save_lead') + '</p>' + status +
       '<form id="ghf" class="field" autocomplete="off"><label for="gho">' + E.s('set_owner') + '</label><input class="txt" id="gho" value="' + esc(g.owner) + '" spellcheck="false">' +
       '<label for="ghr">' + E.s('set_repo') + '</label><input class="txt" id="ghr" value="' + esc(g.repo) + '" placeholder="mach-learn-data" spellcheck="false">' +
       '<label for="ghp">' + E.s('set_path') + '</label><input class="txt" id="ghp" value="' + esc(g.path) + '" spellcheck="false">' +
       '<label for="ght">' + E.s('set_token') + '</label><input class="txt" id="ght" type="password" autocomplete="off" placeholder="' + (hasTok ? esc(E.s('set_token_saved')) : 'github_pat_…') + '">' +
       '<p class="small">' + E.s('set_token_help') + '</p>' +
       '<div class="cont"><button class="btn" type="submit">' + E.s('b_connect') + '</button><button class="btn ghost" type="button" id="bSync"' + (st.configured() ? '' : ' disabled') + '>' + E.s('b_sync') + '</button><button class="btn ghost" type="button" id="bForget"' + (hasTok ? '' : ' disabled') + '>' + E.s('b_forget') + '</button></div></form>' +
+      '<h2>' + E.s('set_app_h') + '</h2><p>' + E.s('set_app_t') + '</p>' + (E.installPrompt ? '<div class="cont"><button class="btn" id="bInstall">' + E.s('b_install') + '</button></div>' : '')) +
       '<h2>' + E.s('set_file_h') + '</h2><div class="cont"><button class="btn ghost" id="bExp">' + E.s('b_export') + '</button><button class="btn ghost" id="bCopy">' + E.s('b_copy') + '</button><label class="btn ghost" for="imp">' + E.s('b_import') + '</label><input id="imp" type="file" accept=".json,application/json" hidden></div><p class="small">' + E.s('copy_help') + '</p><textarea class="codeedit" id="copyout" readonly hidden aria-label="progress.json"></textarea>' +
       '<h2>' + E.s('set_reset_h') + '</h2><div class="cont" id="rst"><button class="btn ghost" id="bReset">' + E.s('b_reset') + '</button></div></div>';
     $$('[data-lang]', root).forEach((b) => b.addEventListener('click', () => { s.lang = b.dataset.lang; st.savePrefs(); E.applyPrefs(); E.render(); }));
     $('#viewtg', root).addEventListener('click', (e) => { const b = e.target.closest('[data-pref]'); if (!b) return; s[b.dataset.pref] = !s[b.dataset.pref]; st.savePrefs(); E.applyPrefs(); E.render(); });
-    $('#ghf', root).addEventListener('submit', async (e) => {
-      e.preventDefault(); g.owner = $('#gho', root).value.trim(); g.repo = $('#ghr', root).value.trim(); g.path = $('#ghp', root).value.trim() || 'progress.json';
-      const t = $('#ght', root).value.trim(); if (t) st.setToken(t); st.savePrefs(); await st.pull(); E.applyPrefs(); E.render();
-    });
-    $('#bSync', root).addEventListener('click', async () => { await st.pull(); E.applyPrefs(); E.render(); });
-    $('#bForget', root).addEventListener('click', () => { st.setToken(''); st.set('off'); E.render(); });
+    if ($('#ghf', root)) {
+      $('#ghf', root).addEventListener('submit', async (e) => {
+        e.preventDefault(); g.owner = $('#gho', root).value.trim(); g.repo = $('#ghr', root).value.trim(); g.path = $('#ghp', root).value.trim() || 'progress.json';
+        const t = $('#ght', root).value.trim(); if (t) st.setToken(t); st.savePrefs(); await st.pull(); E.applyPrefs(); E.render();
+      });
+      $('#bSync', root).addEventListener('click', async () => { await st.pull(); E.applyPrefs(); E.render(); });
+      $('#bForget', root).addEventListener('click', () => { st.setToken(''); st.set('off'); E.render(); });
+      if ($('#bInstall', root)) $('#bInstall', root).addEventListener('click', async () => { const p = E.installPrompt; E.installPrompt = null; try { await p.prompt(); } catch (e) { /* dismissed */ } E.render(); });
+    }
     $('#bExp', root).addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([st.exportText()], { type: 'application/json' })); a.download = 'mach-learn-progress-' + E.day() + '.json'; document.body.appendChild(a); a.click(); a.remove(); });
     $('#bCopy', root).addEventListener('click', () => {
       const txt = st.exportText(), show = () => { const ta = $('#copyout', root); ta.hidden = false; ta.value = txt; ta.focus(); ta.select(); };

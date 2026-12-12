@@ -18,5 +18,16 @@
   // When the repo copy brings in progress made elsewhere, redraw so the screen shows the merged state.
   E.store.onMerged = () => { E.applyPrefs(); E.render(); };
   E.render();
-  if (E.store.configured()) E.store.pull();
+  E.store.start();
+
+  // Installed-app support, only when the app is opened at its own address (never inside a frame):
+  // a service worker keeps a copy of every file for offline use, and the browser's install prompt is kept for Settings.
+  let framed = true; try { framed = window.top !== window.self; } catch (e) { framed = true; }
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); E.installPrompt = e; });
+  if (!framed && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then((reg) => {
+      const here = location.href.split('#')[0], files = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.indexOf(location.origin) === 0);
+      if (reg.active) reg.active.postMessage({ cache: [here].concat(files) });
+    }).catch(() => { /* offline copy unavailable; the app still runs */ });
+  }
 })();

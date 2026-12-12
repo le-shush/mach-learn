@@ -75,32 +75,33 @@
   // On scroll the note follows its word, and goes away once the word leaves the screen.
   window.addEventListener('scroll', () => { const t = tip(), el = t && t._for; if (!el) return; const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > window.innerHeight) hideTip(); else showTip(el); }, { passive: true });
 
-  /* ---------- Python in the browser (Pyodide), loaded the first time a cell runs ---------- */
-  const PY = 'https://cdn.jsdelivr.net/npm/pyodide@314.0.8/';
+  /* ---------- Python in the browser ----------
+     Skulpt: a Python interpreter written in JavaScript. It loads as two plain scripts (about 1 MB),
+     starts instantly, stops endless loops, and runs anywhere the app does, including inside a
+     Claude artifact, where the full CPython build (Pyodide) cannot download its files.
+     It covers the core language (functions, loops, lists, dicts, classes, f-strings, math, random).
+     It has no NumPy; lessons that need it use the Mac labs. */
+  const SK = 'https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/';
+  const addScript = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { s.remove(); rej(new Error('network')); }; document.head.appendChild(s); });
+  const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
   E.py = {
     ready: null,
     load() {
       if (!E.py.ready) {
-        E.py.ready = new Promise((res, rej) => {
-          const s = document.createElement('script'); s.src = PY + 'pyodide.js';
-          s.onload = () => { try { window.loadPyodide({ indexURL: PY }).then(res, rej); } catch (e) { rej(e); } };
-          s.onerror = () => rej(new Error('network')); document.head.appendChild(s);
-        });
+        E.py.ready = within(window.Sk ? Promise.resolve() : addScript(SK + 'skulpt.min.js').then(() => addScript(SK + 'skulpt-stdlib.js')), 20000).then(() => window.Sk);
         E.py.ready.catch(() => { E.py.ready = null; });
       }
       return E.py.ready;
     },
-    // Runs code in a fresh namespace. Resolves {out, err}; rejects only when Python itself could not load.
+    // Runs code in a fresh program. Resolves {out, err}; rejects only when Python itself could not load.
     async run(code) {
-      const py = await E.py.load(); let out = '';
-      py.setStdout({ batched: (s) => { out += s + '\n'; } }); py.setStderr({ batched: (s) => { out += s + '\n'; } });
-      const ns = py.globals.get('dict')();
-      try { await py.runPythonAsync(code, { globals: ns }); return { out, err: null }; }
-      catch (e) {
-        const lines = String(e.message || e).trim().split('\n'), last = lines[lines.length - 1];
-        let ln = null; lines.forEach((l) => { const m = /File "<exec>", line (\d+)/.exec(l); if (m) ln = m[1]; });
-        return { out, err: (ln ? 'line ' + ln + ' · ' : '') + last };
-      } finally { ns.destroy(); }
+      const Sk = await E.py.load(); let out = '';
+      Sk.configure({
+        output: (s) => { out += s; }, __future__: Sk.python3, execLimit: 5000, yieldLimit: 100, killableWhile: true, killableFor: true,
+        read: (f) => { if (!Sk.builtinFiles || Sk.builtinFiles.files[f] === undefined) throw new Error("File not found: '" + f + "'"); return Sk.builtinFiles.files[f]; }
+      });
+      try { await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<stdin>', false, code, true)); return { out, err: null }; }
+      catch (e) { return { out, err: String(e && e.toString ? e.toString() : e) }; }
     }
   };
 

@@ -15,14 +15,17 @@ css/app.css          look and feel (tokens at the top) · css/fonts.css · fonts
 vendor/              ECharts, served locally so the shell works offline
 js/sprites.js        pixel art (hawk PNGs as base64, icon grids)
 js/core.js           helpers, E.t / E.s (two languages), interface strings (E.S)
-js/store.js          progress: browser copy + GitHub repo copy, merge, XP, sessions, streak
+js/store.js          progress: browser copy + outside record (GitHub repo or Claude page database), merge, XP, streak
 js/lens/python.js    Code Lens entries (also the content of the Python gym)
 js/course.js         roadmap (E.machs), lesson registry (E.lesson), review bank
-js/ui.js             toast, charts, E.code, E.py (Pyodide), E.quiz
+js/ui.js             toast, charts, E.code, E.py (Python via Skulpt), E.quiz
 js/boom.js           sonic boom
 js/worlds/mN.js      lessons and labs of Mach N
 js/views.js          screens: top bar, title, map, lesson renderer, review, codex, gym, settings
-js/boot.js           router
+js/boot.js           router, service worker registration
+js/diag.js           #diag: what works where this copy is running
+sw.js · manifest.webmanifest · icons/    what makes the site installable and usable offline
+tools/claude_copy.sh assembles the copy that is published as a page inside Claude
 tools/smoke.py       opens every page in a headless browser, fails on console errors
 ```
 
@@ -46,7 +49,7 @@ tools/smoke.py       opens every page in a headless browser, fails on console er
 7. **XP only for evidence:** lab goal reached, first-try answers, code that runs, the
    learner's own summary. Never for opening or reading something.
 8. **No build step, no new dependency** without a line in `PROGRESS.md` saying why.
-   Large libraries load on demand from `cdn.jsdelivr.net/npm/` (as Pyodide does).
+   Large libraries load on demand from `cdn.jsdelivr.net/npm/` (as Skulpt does).
 
 ## Lesson shape
 
@@ -122,8 +125,11 @@ try 10 · code 10 · each deep question first try 10 · wrap 10.
 - `E.code(src, {lens, ops})` renders a highlighted block. Keywords and built-ins get
   Code Lens automatically when they have an entry in `js/lens/python.js`; pass
   `lens: {name: {t, d}}` for lesson-specific names and `ops: ['=', '*']` to underline operators.
-- `E.py.run(code)` runs Python in the browser (Pyodide, main thread: keep exercises
-  free of long loops). `check(out, code)` gets the printed output and the learner's code.
+- `E.py.run(code)` runs Python in the browser with Skulpt and resolves `{out, err}`. A run is
+  stopped after 5 seconds. Skulpt covers the core language (functions, loops, lists, dicts,
+  classes, f-strings, `math`, `random`); it has no NumPy, and a few error messages are
+  worded differently from CPython. Test every exercise and every expected mistake in it.
+  `check(out, code)` gets the printed output and the learner's code.
 
 ## Procedure for a new lesson or world
 
@@ -135,10 +141,30 @@ try 10 · code 10 · each deep question first try 10 · wrap 10.
    browser at 1280 px and 390 px, in both languages, and look at the screenshots.
 5. Update `PROGRESS.md`. Commit with a message that says what the learner gets.
 
+## Two homes, one code base
+
+The app runs at its own web address (installable, offline, everything allowed) and as a
+page inside Claude (an artifact: no setup, but no camera and no calls to other sites).
+`docs/METHOD.md` §6 has the comparison. Rules that follow from it:
+
+- A lesson that needs the camera, a microphone, or a file from another site (model
+  weights, datasets) must say so and offer a fallback or a clear "open the installed app"
+  message when `E.store.inClaude` is true. Photos can always come from a file picker.
+- Libraries load with a `<script>` from `cdn.jsdelivr.net/npm/` or `cdnjs.cloudflare.com`.
+  Never `fetch()` another site without checking `#diag` first.
+- Page addresses are plain words (`#map`, `#m0-1`). Never use `#settings`, `#sidebar`,
+  `#customize`, `#upgrade`, `#downloads` or `#comment-…`: Claude reserves them.
+- To publish the Claude copy: `sh tools/claude_copy.sh <folder>`, then publish that
+  folder's files to the existing artifact. It swaps this repo's own fonts and chart
+  library for the same versions on allowed CDNs. The artifact declares `db` and `user`.
+
 ## Saving, in one paragraph
 
-`E.store` keeps a working copy in browser storage and, when the learner connects a
-private repo in Settings, reads and writes `progress.json` there through GitHub's
-Contents API. Copies are merged, never overwritten (the further-along side of each
-lesson wins), so two devices or a wiped browser cannot lose progress. A hosted database
-can replace the GitHub back end later by changing `js/store.js` only.
+`E.store` keeps a working copy in browser storage and merges it with one outside record:
+`progress.json` in a private GitHub repo (through GitHub's Contents API, token typed in
+Settings) when the app runs at its own address, or one document in the page's own
+database (`data/users/<id>/progress`) when it runs inside Claude. Copies are merged,
+never overwritten (the further-along side of each lesson wins), so two devices or a
+wiped browser cannot lose progress. Screens hold references into `E.state`; `store.js`
+only replaces those objects when a merge changed something, and then redraws the screen.
+Keep it that way.

@@ -271,6 +271,19 @@ holds a working copy so the app runs offline, and the real record lives elsewher
 
 Confirmed at pilot: the page reads and writes `progress.json` through GitHub's Contents API with a fine-grained token that the learner pastes into Settings. The token stays in that browser and is never written to either repo.
 
+**Two homes, found at pilot.** The same code runs in two places, and each saves differently:
+
+| | Installed web app (own address) | Page inside Claude (artifact) |
+|---|---|---|
+| Opens on | any browser, computer or phone; installable, works offline | Claude on the web, desktop and phone |
+| Progress is kept in | the private GitHub repo (token pasted once per device) | the page's own database, under the viewer's Claude account; no setup |
+| Camera, ready-made models, calls to other sites | yes | no: the page may not contact other sites or use the camera |
+| Python in the browser | yes | yes (the light engine) |
+
+The two records cannot see each other. They are merged by hand (Settings → backup file) or
+during a build session. Lessons that need the camera or a downloaded model only run in the
+installed app. `#diag` shows what works in the copy that is open.
+
 ---
 
 ## 7. App architecture
@@ -281,7 +294,7 @@ Confirmed at pilot: the page reads and writes `progress.json` through GitHub's C
 - **Mach 1–2 labs:** our own tiny autograd engine in JS, every number inspectable.
 - **Mach 3+ browser labs:** TensorFlow.js for in-browser training; Transformers.js for
   ready-made models (including the Mach 0 tasters). Loaded only where needed.
-- **Python in the browser:** Pyodide for drills and small cells. To confirm at pilot.
+- **Python in the browser:** Skulpt, a Python interpreter written in JavaScript (about 1 MB, instant, stops endless loops, runs in both homes). It covers the core language and has no NumPy. Pyodide (full CPython) was the first choice and was dropped at pilot: a page inside Claude cannot download its files. Anything that needs NumPy or PyTorch runs in the Mac labs.
 - **Mac labs:** `labs/` notebooks (PyTorch on the Apple GPU, MLX for LLM fine-tuning).
 - **Languages:** every string stored as `{es, en}`.
 - **Saving:** `E.store` with back ends: browser cache, GitHub repo, later a database.
