@@ -1,4 +1,4 @@
-// boot.js — router. Pages are plain hashes: #title #map #review #codex #gym #settings and lesson ids (#m0-1).
+// boot.js — router. Pages are plain hashes: #title #map #review #codex #gym #prefs and lesson ids (#m0-1).
 (function () {
   'use strict';
   const E = window.E, $ = E.$;

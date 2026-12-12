@@ -113,6 +113,8 @@
     b_connect: { en: 'Save and connect', es: 'Guardar y conectar' }, b_sync: { en: 'Sync now', es: 'Sincronizar ahora' }, b_forget: { en: 'Forget token', es: 'Olvidar token' },
     set_file_h: { en: 'Backup file', es: 'Archivo de respaldo' },
     b_export: { en: 'Download progress', es: 'Descargar progreso' }, b_import: { en: 'Load a progress file', es: 'Cargar un archivo de progreso' },
+    b_copy: { en: 'Copy progress as text', es: 'Copiar progreso como texto' }, copied: { en: 'progress copied', es: 'progreso copiado' },
+    copy_help: { en: 'If the download is blocked where you are viewing this, copy the text and paste it into a file ending in .json. That file loads back with the last button.', es: 'Si la descarga está bloqueada donde estás viendo esto, copia el texto y pégalo en un archivo que termine en .json. Ese archivo se vuelve a cargar con el último botón.' },
     import_ok: { en: 'progress file merged', es: 'archivo de progreso combinado' }, import_bad: { en: 'That file is not a Mach Learn progress file.', es: 'Ese archivo no es un progreso de Mach Learn.' },
     set_reset_h: { en: 'Start over', es: 'Empezar de cero' }, b_reset: { en: 'Erase all progress', es: 'Borrar todo el progreso' },
     b_reset2: { en: 'Yes, erase it here and in the connected repo', es: 'Sí, bórralo aquí y en el repositorio conectado' }, reset_ok: { en: 'progress erased', es: 'progreso borrado' },

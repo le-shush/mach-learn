@@ -41,7 +41,7 @@ async def main():
             lessons = await pg.evaluate('() => Object.keys(E.lessons)')
             for lang in ('en', 'es'):
                 await pg.evaluate("(l) => { E.state.lang = l; E.store.savePrefs(); }", lang)
-                for page in ['title', 'map', 'review', 'codex', 'gym', 'settings'] + lessons:
+                for page in ['title', 'map', 'review', 'codex', 'gym', 'prefs'] + lessons:
                     await pg.goto(BASE + '#' + page)
                     await pg.wait_for_timeout(350)
                     over = await pg.evaluate('() => document.documentElement.scrollWidth - window.innerWidth')

@@ -12,7 +12,7 @@
   E.hud = () => {
     const s = E.state, cm = Math.max(0, E.currentMach()), m = E.machs[Math.min(cm, 10)], wk = E.week(), due = E.due().length, nx = E.nextUp(), page = (location.hash || '#title').slice(1);
     const dots = m.lessons.map((l) => '<i class="' + (E.peek(l.id).done ? 'on' : nx && nx.id === l.id ? 'now' : '') + '"></i>').join('');
-    const nav = [['map', 'nav_map'], ['review', 'nav_review'], ['codex', 'nav_codex'], ['gym', 'nav_gym'], ['settings', 'nav_settings']]
+    const nav = [['map', 'nav_map'], ['review', 'nav_review'], ['codex', 'nav_codex'], ['gym', 'nav_gym'], ['prefs', 'nav_settings']]
       .map(([h, k]) => '<a href="#' + h + '"' + (page === h ? ' class="on" aria-current="page"' : '') + '>' + E.s(k) + (h === 'review' && due ? '<span class="due">' + due + '</span>' : '') + '</a>').join('');
     const st = E.store.status, sk = { off: 'sync_off', ok: 'sync_ok', busy: 'sync_busy', offline: 'sync_offline', auth: 'sync_auth', nf: 'sync_nf', err: 'sync_err' }[st];
     const tg = (id, on, label, title) => '<button id="' + id + '" aria-pressed="' + (on ? 'true' : 'false') + '"' + (title ? ' title="' + title + '"' : '') + '>' + label + '</button>';
@@ -23,7 +23,7 @@
       '<div class="hstat">XP <b id="xpn">' + s.xp + '</b></div>' +
       '<div class="hstat" title="' + esc(E.s('streak_t', wk.count)) + '">' + E.spr('flame', E.css('--orange'), 2) + '<b>' + wk.streak + '</b> <span>' + E.s('weeks') + '</span></div>' +
       '<nav class="nav" aria-label="Sections">' + nav + '</nav><span class="spacer"></span>' +
-      '<a class="sync ' + (st === 'ok' ? 'ok' : st === 'auth' || st === 'nf' || st === 'err' ? 'err' : '') + '" href="#settings" title="' + esc(E.s(sk)) + '">' + (st === 'ok' ? '● ' : '○ ') + E.s(sk + '_s') + '</a>' +
+      '<a class="sync ' + (st === 'ok' ? 'ok' : st === 'auth' || st === 'nf' || st === 'err' ? 'err' : '') + '" href="#prefs" title="' + esc(E.s(sk)) + '">' + (st === 'ok' ? '● ' : '○ ') + E.s(sk + '_s') + '</a>' +
       '<div class="tg" role="group" aria-label="Display">' + tg('tLang', s.lang === 'es', s.lang === 'es' ? 'ES' : 'EN', 'English / Español') + tg('tEasy', s.easy, E.s('easy')) + tg('tLens', s.lens, E.s('lens')) + '</div>';
   };
   E.applyPrefs = () => {
@@ -351,8 +351,8 @@
     root.innerHTML = ''; root.appendChild(page);
   };
 
-  /* ---------- settings ---------- */
-  E.views.settings = (root) => {
+  /* ---------- settings (its address is #prefs, because some hosts reserve the word settings) ---------- */
+  E.views.prefs = (root) => {
     const s = E.state, g = s.gh, st = E.store, hasTok = !!st.token();
     const msg = { off: 'sync_off', ok: 'sync_ok', busy: 'sync_busy', offline: 'sync_offline', auth: 'sync_auth', nf: 'sync_nf', err: 'sync_err' }[st.status];
     root.innerHTML = '<div class="page"><h1>' + arcade(E.s('set_h')) + '</h1>' +
@@ -366,7 +366,7 @@
       '<label for="ght">' + E.s('set_token') + '</label><input class="txt" id="ght" type="password" autocomplete="off" placeholder="' + (hasTok ? esc(E.s('set_token_saved')) : 'github_pat_…') + '">' +
       '<p class="small">' + E.s('set_token_help') + '</p>' +
       '<div class="cont"><button class="btn" type="submit">' + E.s('b_connect') + '</button><button class="btn ghost" type="button" id="bSync"' + (st.configured() ? '' : ' disabled') + '>' + E.s('b_sync') + '</button><button class="btn ghost" type="button" id="bForget"' + (hasTok ? '' : ' disabled') + '>' + E.s('b_forget') + '</button></div></form>' +
-      '<h2>' + E.s('set_file_h') + '</h2><div class="cont"><button class="btn ghost" id="bExp">' + E.s('b_export') + '</button><label class="btn ghost" for="imp">' + E.s('b_import') + '</label><input id="imp" type="file" accept=".json,application/json" hidden></div>' +
+      '<h2>' + E.s('set_file_h') + '</h2><div class="cont"><button class="btn ghost" id="bExp">' + E.s('b_export') + '</button><button class="btn ghost" id="bCopy">' + E.s('b_copy') + '</button><label class="btn ghost" for="imp">' + E.s('b_import') + '</label><input id="imp" type="file" accept=".json,application/json" hidden></div><p class="small">' + E.s('copy_help') + '</p><textarea class="codeedit" id="copyout" readonly hidden aria-label="progress.json"></textarea>' +
       '<h2>' + E.s('set_reset_h') + '</h2><div class="cont" id="rst"><button class="btn ghost" id="bReset">' + E.s('b_reset') + '</button></div></div>';
     $$('[data-lang]', root).forEach((b) => b.addEventListener('click', () => { s.lang = b.dataset.lang; st.savePrefs(); E.applyPrefs(); E.render(); }));
     $('#viewtg', root).addEventListener('click', (e) => { const b = e.target.closest('[data-pref]'); if (!b) return; s[b.dataset.pref] = !s[b.dataset.pref]; st.savePrefs(); E.applyPrefs(); E.render(); });
@@ -377,6 +377,10 @@
     $('#bSync', root).addEventListener('click', async () => { await st.pull(); E.applyPrefs(); E.render(); });
     $('#bForget', root).addEventListener('click', () => { st.setToken(''); st.set('off'); E.render(); });
     $('#bExp', root).addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([st.exportText()], { type: 'application/json' })); a.download = 'mach-learn-progress-' + E.day() + '.json'; document.body.appendChild(a); a.click(); a.remove(); });
+    $('#bCopy', root).addEventListener('click', () => {
+      const txt = st.exportText(), show = () => { const ta = $('#copyout', root); ta.hidden = false; ta.value = txt; ta.focus(); ta.select(); };
+      try { navigator.clipboard.writeText(txt).then(() => E.toast(E.s('copied')), show); } catch (e) { show(); }
+    });
     $('#imp', root).addEventListener('change', (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { if (st.importText(String(r.result))) { E.applyPrefs(); E.render(); E.toast(E.s('import_ok')); } else E.toast(E.s('import_bad'), true); }; r.readAsText(f); });
     $('#bReset', root).addEventListener('click', () => {
       $('#rst', root).innerHTML = '<button class="btn" id="bReset2">' + E.s('b_reset2') + '</button>';
