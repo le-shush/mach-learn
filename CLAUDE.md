@@ -18,7 +18,7 @@ js/core.js           helpers, E.t / E.s (two languages), interface strings (E.S)
 js/store.js          progress: browser copy + outside record (GitHub repo or Claude page database), merge, XP, streak
 js/lens/python.js    Code Lens entries (also the content of the Python gym)
 js/course.js         roadmap (E.machs), lesson registry (E.lesson), review bank
-js/ui.js             toast, charts, E.code, E.py (Python via Skulpt), E.quiz
+js/ui.js             toast, charts, E.code, E.py (Python via Skulpt), E.formula (KaTeX), E.quiz
 js/boom.js           sonic boom
 js/worlds/mN.js      lessons and labs of Mach N
 js/views.js          screens: top bar, title, map, lesson renderer, review, codex, gym, settings
@@ -26,6 +26,7 @@ js/boot.js           router, service worker registration
 js/diag.js           #diag: what works where this copy is running
 sw.js · manifest.webmanifest · icons/    what makes the site installable and usable offline
 tools/claude_copy.sh assembles the copy that is published as a page inside Claude
+tools/merge_progress.js  merges two progress records the way the app does
 tools/smoke.py       opens every page in a headless browser, fails on console errors
 ```
 
@@ -64,10 +65,12 @@ E.lesson({
   predict: { q, o: [{en,es} ×3], a: index,    // 2. a guess about the KEY idea, before any teaching.
              after: {en, es} },               //    shown after the lab: what actually happened.
   play: { intro: {en, es},                    // 3. goal-directed lab. One clear goal, checkable by code.
+          how: [{en,es} ×2–4],                //    how to use the lab, one control per step (shown above it).
           mount(root, api) {} },              //    call api.goal() once when the goal is met (+20 XP).
                                               //    api.mem survives re-renders; api.done = goal met before.
-  name: { key, easy, formula: 'html',         // 4. the idea in two sentences; easy-mode analogy;
-          legend: [['x', {en,es}], …],        //    formula with EVERY symbol defined; common error.
+  name: { key, easy,                          // 4. the idea in two sentences; easy-mode analogy;
+          formula: 'html', tex: 'LaTeX',      //    the formula TWICE: on one line, and as LaTeX;
+          legend: [['x', {en,es}], …],        //    EVERY symbol defined; common error.
           warn },
   check: [ { id: 'c1', q, o: [..], a,         // 5. exactly 3 questions on this lesson's idea.
              w: why-right,                    //    w explains the right answer;
@@ -78,7 +81,7 @@ E.lesson({
           { kind: 'predict', title, code, ops: ['*'], q: {id,q,o,a,w,n}, runNote },
           { kind: 'edit', title, task, code, check(out, code) → true | {en,es}, done } ] },
   deep: { mins: 5,                            // 7. optional, bankable. 300–500 words, in this order:
-          body: [ {h}, {p}, {formula, legend},//    the maths (symbols defined) · ONE figure ·
+          body: [ {h}, {p}, {formula, tex, legend},// the maths (symbols defined) · ONE figure ·
                   {fig(el), aria, cap},       //    real library code · where it breaks ·
                   {code, lens}, {src: [{t,u,n}]} ],  // read the source (verified links).
           check: [q ×2] },                    //    two harder questions.
@@ -106,7 +109,22 @@ try 10 · code 10 · each deep question first try 10 · wrap 10.
 - Easy mode is an analogy from everyday life, three to five sentences.
 - Never give the answer to a check question inside its own wording.
 
+### Formulas
+
+Every formula is written twice: `formula` (one line, as you would type it in code; HTML
+allowed for a superscript) and `tex` (LaTeX, typeset by KaTeX). The learner chooses in
+Settings whether to see math notation, the one-line version, or both; the question is
+asked once, under the first formula they meet. Draw formulas only with
+`E.formula(line, tex, legend)`, never with your own markup, so the choice applies everywhere.
+
 ### Labs and charts
+
+- A learner must never have to guess how a lab works (pilot feedback). Every lab has:
+  `play.how`, two to four steps naming the control each one uses; a line above the chart
+  that says what a click does right now and changes with the mode; a hint inside an
+  empty chart; and the `.nudge` class on the control to use next.
+- Say in plain words what each axis means for the thing being plotted ("further right
+  is a faster tempo"), in `how` or as faint labels in the plot's corners.
 
 - Mount into the element you are given; keep state in `api.mem`; stop any animation
   when `root.isConnected` is false; respect `prefers-reduced-motion`.
@@ -133,8 +151,11 @@ try 10 · code 10 · each deep question first try 10 · wrap 10.
 
 ## Procedure for a new lesson or world
 
-1. Read `PROGRESS.md` (what is built, what the learner's log said) and the roadmap row
-   in `docs/METHOD.md` §3.
+1. Read `PROGRESS.md` (what is built) and the roadmap row in `docs/METHOD.md` §3. Read
+   the learner's notes: the `note` and `wrap` fields of each finished lesson in their
+   progress record, and `log/feedback.md` in the private data repo. Copy new notes into
+   that log, and bring the two progress records in step with
+   `node tools/merge_progress.js <record inside Claude> <progress.json from the repo>`.
 2. Research the lessons against the sources in §4; verify every fact and link you will use.
 3. Write the lesson(s) with the template. Add lens entries, lore, bank questions.
 4. Test: `python3 tools/smoke.py`, then play the lesson start to finish in a headless

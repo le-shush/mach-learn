@@ -19,6 +19,7 @@
   const blank = () => ({
     v: 1, updated: null, xp: 0,
     lang: (navigator.language || 'en').slice(0, 2) === 'es' ? 'es' : 'en', easy: true, lens: true, crt: false,
+    math: 'both', mathAsked: false,   // how formulas are shown: 'typeset' | 'line' | 'both'; asked once, at the first formula
     lessons: {},   // id → {step, done, doneAt, stars, a:{answers}, xp:{key:points}}
     bank: {},      // question id → {l:lesson id, box, due, late}
     sessions: [],  // [{d:'YYYY-MM-DD', xp}] one entry per day with a finished lesson or review
@@ -33,14 +34,15 @@
   E.state = state; E.lang = state.lang;
 
   // What travels to the repo: progress and preferences, never the connection details.
-  const SYNCED = ['v', 'updated', 'xp', 'lang', 'easy', 'lens', 'crt', 'lessons', 'bank', 'sessions', 'codex', 'seen'];
+  const SYNCED = ['v', 'updated', 'xp', 'lang', 'easy', 'lens', 'crt', 'math', 'mathAsked', 'lessons', 'bank', 'sessions', 'codex', 'seen'];
+  const PREFS = ['lang', 'easy', 'lens', 'crt', 'math', 'mathAsked'];
   const pick = (s) => { const o = {}; SYNCED.forEach((k) => (o[k] = s[k])); return o; };
 
   // Two copies of the progress never overwrite each other: they are merged, and the
   // merge only ever keeps the further-along side of each piece.
   function merge(a, b) {
     const out = pick(a);
-    if (!a.updated) ['lang', 'easy', 'lens', 'crt'].forEach((k) => { if (b[k] != null) out[k] = b[k]; }); // a fresh browser takes the saved preferences
+    if (!a.updated) PREFS.forEach((k) => { if (b[k] != null) out[k] = b[k]; }); // a fresh browser takes the saved preferences
     out.xp = Math.max(a.xp || 0, b.xp || 0);
     out.lessons = {};
     new Set(Object.keys(a.lessons || {}).concat(Object.keys(b.lessons || {}))).forEach((id) => {
@@ -143,6 +145,8 @@
     },
 
     exportText() { return JSON.stringify(pick(state), null, 1) + '\n'; },
+    // Merge two progress records the way the app does (a's preferences win). Used by tools/merge_progress.js.
+    merge(a, b) { return merge(fill(a), fill(b)); },
     importText(text) {
       let o; try { o = JSON.parse(text); } catch (e) { return false; }
       if (!o || o.v !== 1 || typeof o.lessons !== 'object') return false;
@@ -150,7 +154,7 @@
     },
     // Erase everything, here and in the repo. The one place where a copy is overwritten instead of merged.
     async reset() {
-      const keep = { gh: state.gh, lang: state.lang, easy: state.easy, lens: state.lens, crt: state.crt };
+      const keep = { gh: state.gh }; PREFS.forEach((k) => { keep[k] = state[k]; });
       for (const k in state) delete state[k];
       Object.assign(state, blank(), keep); store.save(false);
       if (store.kind === 'claude') { try { const body = pick(state); await C.doc.set(JSON.parse(JSON.stringify(body))); C.remote = canon(body); store.set('ok'); } catch (e) { store.set('err'); } }

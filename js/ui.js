@@ -105,6 +105,42 @@
     }
   };
 
+  /* ---------- formulas: math notation, one line like code, or both ----------
+     Every formula is written twice by the lesson: `line` (plain text on one line) and `tex`
+     (LaTeX, typeset by KaTeX when it is needed). The learner chooses what to see; the choice
+     is a class on <body>, so every formula on the page switches at once. */
+  const KX = 'https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/';
+  E.math = {
+    ready: null,
+    load() {
+      if (!E.math.ready) {
+        if (!document.querySelector('link[data-katex]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = KX + 'katex.min.css'; l.setAttribute('data-katex', ''); document.head.appendChild(l); }
+        E.math.ready = within(window.katex ? Promise.resolve() : addScript(KX + 'katex.min.js'), 20000).then(() => window.katex);
+        E.math.ready.catch(() => { E.math.ready = null; document.body.classList.add('nomath'); });
+      }
+      return E.math.ready;
+    },
+    // Typeset every formula on the page that still needs it. Without the library the one-line version stays.
+    typeset() {
+      const todo = E.$$('.fxm[data-tex]').filter((el) => !el.firstChild);
+      if (!todo.length || E.state.math === 'line') return;
+      E.math.load().then((katex) => { document.body.classList.remove('nomath'); todo.forEach((el) => { if (!el.firstChild) try { katex.render(el.dataset.tex, el, { displayMode: true, throwOnError: false }); } catch (e) { /* keep the line version */ } }); }, () => {});
+    },
+    set(mode) { const s = E.state; s.math = mode; s.mathAsked = true; E.store.savePrefs(); E.applyPrefs(); E.$$('.fxask').forEach((x) => x.remove()); E.math.typeset(); }
+  };
+  const mathBtns = () => [['typeset', 'math_typeset'], ['line', 'math_line'], ['both', 'math_both']].map(([k, key]) => '<button data-math="' + k + '" aria-pressed="' + (E.state.math === k) + '">' + E.s(key) + '</button>').join('');
+  E.mathChoice = mathBtns;
+  // A formula block: both versions, the legend, and (once, at the first formula ever shown) the question of which to show.
+  E.formula = (line, tex, legend) => {
+    const el = E.el('<div class="fx"><div class="fxbox">' + (tex ? '<div class="fxm" data-tex="' + E.esc(tex) + '"></div>' : '') + '<div class="formula"><span class="fxl">' + E.s('math_line_label') + '</span>' + line + '</div></div>' +
+      '<dl class="legend">' + legend.map(([a, d]) => '<dt>' + a + '</dt><dd>' + E.t(d) + '</dd>').join('') + '</dl></div>');
+    if (!tex) el.classList.add('fx-line');
+    if (tex && !E.state.mathAsked && !document.querySelector('.fxask')) el.appendChild(E.el('<div class="fxask"><span>' + E.s('math_q') + '</span><span class="seg" role="group" aria-label="' + E.esc(E.s('math_q')) + '">' + mathBtns() + '</span><span class="small">' + E.s('math_help') + '</span></div>'));
+    setTimeout(E.math.typeset, 0);
+    return el;
+  };
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.fxask [data-math]'); if (b) E.math.set(b.dataset.math); });
+
   /* ---------- quiz: one question at a time, wrong picks explained, first-try tracked ---------- */
   // qs: [{id, q, o:[…], a:index, w:why, n:[note per wrong option]}]
   // opt: {saved:{id:{first}}, onAnswer(q, first), onDone(), onProgress(k, n), shuffle, xp}

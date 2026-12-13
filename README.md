@@ -45,3 +45,4 @@ token limited to that one repository with "Contents: read and write".
 - Charts: [Apache ECharts](https://echarts.apache.org) (Apache-2.0), in `vendor/`.
 - Fonts: Press Start 2P, JetBrains Mono, IBM Plex Sans (SIL Open Font License 1.1), in `fonts/`.
 - Python in the browser: [Skulpt](https://skulpt.org) (MIT), loaded from jsDelivr on first use.
+- Math typesetting: [KaTeX](https://katex.org) (MIT), loaded from jsDelivr on first use.

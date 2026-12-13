@@ -21,6 +21,11 @@
     t_n: { en: 'examples', es: 'ejemplos' }, t_acc: { en: 'gets right', es: 'acierta' },
     t_w: { en: 'the model’s three knobs: w₁ · w₂ · b', es: 'las tres perillas del modelo: w₁ · w₂ · b' }, t_guess: { en: 'its guess for the new track', es: 'su respuesta para la canción nueva' },
     sure: { en: '{0} · {1}% sure', es: '{0} · {1}% de seguridad' }, ex: { en: '{0} example', es: 'ejemplo {0}' },
+    hint_add: { en: 'A click on the chart adds a {0} track.', es: 'Un clic en la gráfica agrega una canción {0}.' },
+    hint_test: { en: 'A click on the chart asks the model about a new track at that spot.', es: 'Un clic en la gráfica le pregunta al modelo por una canción nueva en ese punto.' },
+    hint_busy: { en: 'Training: the model is moving its line…', es: 'Entrenando: el modelo está moviendo su línea…' },
+    empty: { en: 'click anywhere in here to place your first track', es: 'haz clic aquí, donde quieras, para poner tu primera canción' },
+    c_bl: { en: 'slower · quieter', es: 'más lenta · más suave' }, c_tr: { en: 'faster · louder', es: 'más rápida · más fuerte' },
     goal: { en: 'goal', es: 'meta' },
     g1: { en: 'add 6 chill and 6 party tracks', es: 'agrega 6 canciones chill y 6 de fiesta' },
     g2: { en: 'train until it gets 90% of them right', es: 'entrena hasta que acierte el 90%' },
@@ -44,7 +49,7 @@
 
     root.innerHTML = '<div class="lab"><div class="a1">' +
       '<div class="labbar"><div class="seg" role="group" aria-label="' + t('modes') + '"><button data-m="0">' + mark(S2, '■') + '+ ' + t('chill') + '</button><button data-m="1">' + mark(S1, '▲') + '+ ' + t('party') + '</button><button data-m="2">◆ ' + t('test') + '</button></div></div>' +
-      '<div class="chart tall" role="img" aria-label="' + t('aria') + '"></div>' +
+      '<p class="clickhint" role="status"></p><div class="chart tall" role="img" aria-label="' + t('aria') + '"></div>' +
       '<p class="lgd"><span>' + mark(S2, '■') + t('chill') + '</span><span>' + mark(S1, '▲') + t('party') + '</span><span>' + mark(b.text, '◆') + t('lg_new') + '</span><span>' + mark(E.css('--amber'), '━') + t('lg_line') + '</span><span>' + sw(S2) + t('side0') + '</span><span>' + sw(S1) + t('side1') + '</span></p></div>' +
       '<div class="side"><div class="btns wrapb"><button class="btn" data-train></button><button class="btn ghost" data-fill>' + t('fill') + '</button><button class="btn ghost" data-rand>' + t('rand') + '</button><button class="btn ghost" data-reset>' + t('reset') + '</button></div>' +
       '<div class="tiles"><div class="tile"><span>' + t('t_n') + '</span><b data-n></b></div><div class="tile"><span>' + t('t_acc') + '</span><b data-acc></b></div>' +
@@ -71,6 +76,10 @@
       const dots = (c, sym, size, col) => ({ type: 'scatter', data: M.pts.filter((p) => p.c === c).map((p) => [p.x, p.y]), symbol: sym, symbolSize: size, itemStyle: { color: col, borderColor: b.bg, borderWidth: 2 }, z: 3, cursor: 'crosshair' });
       chart.setOption(Object.assign({}, b.opt, {
         animation: false, grid: { left: 40, right: 16, top: 30, bottom: 44 },
+        graphic: [
+          { type: 'text', silent: true, left: 50, bottom: 54, style: { text: t('c_bl'), fill: E.css('--mute'), font: '11px ' + b.mono } },
+          { type: 'text', silent: true, right: 26, top: 38, style: { text: t('c_tr'), fill: E.css('--mute'), font: '11px ' + b.mono } }
+        ].concat(M.pts.length ? [] : [{ type: 'text', silent: true, left: 'center', top: 'middle', style: { text: t('empty'), fill: b.dim, font: '13px ' + b.mono } }]),
         xAxis: Object.assign(b.ax(t('x')), { min: X0, max: X1, interval: 20, nameLocation: 'middle', nameGap: 26 }),
         yAxis: Object.assign(b.ax(t('y')), { min: Y0, max: Y1, interval: 2, nameGap: 10 }),
         tooltip: Object.assign({}, b.opt.tooltip, { trigger: 'item', formatter: (p) => p.seriesIndex === 5 ? E.tipBox([t('lg_new'), p.value[0] + ' BPM · ' + t('y') + ' ' + p.value[1], g ? t('sure', t(g.c ? 'party' : 'chill'), g.pct) : '']) : E.tipBox([t('ex', t(p.seriesIndex === 4 ? 'party' : 'chill')), p.value[0] + ' BPM · ' + t('y') + ' ' + p.value[1]]) }),
@@ -91,6 +100,10 @@
       $('[data-w]', root).textContent = M.w.map((x) => E.f(x, 1)).join(' · ');
       $('[data-guess]', root).textContent = g ? t('sure', t(g.c ? 'party' : 'chill'), g.pct) : '–';
       const tb = $('[data-train]', root); tb.textContent = t(M.trained ? 'again' : 'train'); tb.disabled = M.busy || count(0) < 2 || count(1) < 2;
+      // Say what a click does right now, and point at the control to use next.
+      $('.clickhint', root).innerHTML = M.busy ? t('hint_busy') : M.mode === 2 ? t('hint_test') : t('hint_add', M.mode === 1 ? mark(S1, '▲') + t('party') : mark(S2, '■') + t('chill'));
+      tb.classList.toggle('nudge', !M.busy && !M.trained && g1);
+      $('[data-m="2"]', root).classList.toggle('nudge', !M.busy && g2 && !M.tested && M.mode !== 2);
       $('[data-rand]', root).disabled = !M.trained || M.busy;
       E.$$('[data-m]', root).forEach((x) => { x.setAttribute('aria-pressed', +x.dataset.m === M.mode ? 'true' : 'false'); if (x.dataset.m === '2') x.disabled = !M.trained; });
       const box = (ok) => (ok ? '[x] ' : '[ ] '), el = $('.goal', root), stuck = M.trained && !M.busy && g1 && a < 0.9;
@@ -187,6 +200,12 @@
         en: 'Each track is two numbers: tempo and energy. Click the chart to place chill tracks and party tracks where you think they belong, then press Train and watch the line move.',
         es: 'Cada canción son dos números: tempo y energía. Haz clic en la gráfica para poner canciones chill y de fiesta donde creas que van; luego presiona Entrenar y mira cómo se mueve la línea.'
       },
+      how: [
+        { en: 'Choose what a click adds with the buttons above the chart: ■ chill or ▲ party.', es: 'Elige qué agrega un clic con los botones de arriba de la gráfica: ■ chill o ▲ fiesta.' },
+        { en: 'Click anywhere on the chart to place a track. Further right is a faster tempo; further up is more energy. “Add 12 examples for me” places them for you.', es: 'Haz clic en cualquier parte de la gráfica para poner una canción. Más a la derecha es un tempo más rápido; más arriba es más energía. “Agrega 12 ejemplos por mí” las pone por ti.' },
+        { en: 'Press Train. The model moves its line until your two groups sit on opposite sides.', es: 'Presiona Entrenar. El modelo mueve su línea hasta que tus dos grupos quedan en lados opuestos.' },
+        { en: 'Switch to ◆ test and click the chart: the model labels that new track and says how sure it is. Reset starts over.', es: 'Cambia a ◆ probar y haz clic en la gráfica: el modelo etiqueta esa canción nueva y dice qué tan seguro está. Reiniciar empieza de cero.' }
+      ],
       mount: chillLab
     },
 
@@ -199,7 +218,7 @@
         en: 'Picture a machine with three dials. Tracks go in one side, a label comes out the other. At first the dials sit anywhere and the labels are nonsense. Training nudges the dials, a little at a time, until the labels match your examples. After that you can throw the examples away: the dials are the model.',
         es: 'Imagina una máquina con tres perillas. Por un lado entran canciones y por el otro sale una etiqueta. Al principio las perillas están en cualquier posición y las etiquetas no tienen sentido. El entrenamiento mueve las perillas, poquito a poco, hasta que las etiquetas coinciden con tus ejemplos. Después puedes tirar los ejemplos: las perillas son el modelo.'
       },
-      formula: 'ŷ = f(x; θ)',
+      formula: 'ŷ = f(x; θ)', tex: '\\hat{y} = f(x;\\,\\theta)',
       legend: [
         ['x', { en: 'the input: the numbers that describe one track (tempo, energy)', es: 'la entrada (input): los números que describen una canción (tempo, energía)' }],
         ['ŷ', { en: '“y hat”, the model’s guess: chill or party, with a confidence', es: '“y gorro”, la respuesta del modelo: chill o fiesta, con un nivel de seguridad' }],
@@ -277,14 +296,14 @@
       body: [
         { h: { en: 'the maths', es: 'las matemáticas' } },
         { p: { en: 'The model in the lab does two things. First it computes a score, z: each input times its weight, plus the bias.', es: 'El modelo del laboratorio hace dos cosas. Primero calcula un puntaje, z: cada entrada por su peso, más el sesgo.' } },
-        { formula: 'z = w₁·x₁ + w₂·x₂ + b', legend: [
+        { formula: 'z = w₁·x₁ + w₂·x₂ + b', tex: 'z = w_1 x_1 + w_2 x_2 + b', legend: [
           ['x₁, x₂', { en: 'tempo and energy, rescaled so both run from −0.5 to 0.5', es: 'tempo y energía, reescalados para que ambos vayan de −0.5 a 0.5' }],
           ['w₁, w₂', { en: 'the weights: how much each input counts', es: 'los pesos: cuánto cuenta cada entrada' }],
           ['b', { en: 'the bias: slides the line away from the centre', es: 'el sesgo: desplaza la línea lejos del centro' }],
           ['z', { en: 'the score: positive on the party side, negative on the chill side', es: 'el puntaje: positivo del lado fiesta, negativo del lado chill' }]
         ] },
         { p: { en: 'Then it squashes z into a number between 0 and 1 with the logistic function, written σ (sigma). That number is read as the probability of “party”.', es: 'Luego aplasta z a un número entre 0 y 1 con la función logística, que se escribe σ (sigma). Ese número se lee como la probabilidad de “fiesta”.' } },
-        { formula: 'ŷ = σ(z) = 1 / (1 + e<sup>−z</sup>)', legend: [
+        { formula: 'ŷ = σ(z) = 1 / (1 + e<sup>−z</sup>)', tex: '\\hat{y} = \\sigma(z) = \\frac{1}{1 + e^{-z}}', legend: [
           ['σ', { en: 'sigma, the logistic function', es: 'sigma, la función logística' }],
           ['e', { en: 'Euler’s number, about 2.718', es: 'el número de Euler, cerca de 2.718' }],
           ['ŷ', { en: 'the probability of party; above 0.5 the model says party', es: 'la probabilidad de fiesta; arriba de 0.5 el modelo dice fiesta' }]

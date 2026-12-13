@@ -17,6 +17,8 @@ Build status of the course. Updated at the end of every build session.
 | Sonic boom on completing a Mach | done · fires when every lesson of a Mach is done |
 | Python in the browser (Skulpt 1.2.0 from jsDelivr) | done · confirmed running inside the Claude page |
 | `#diag`: what works where this copy is running | done |
+| Formulas in math notation, on one line, or both (KaTeX 0.19.1 from jsDelivr), chosen by the learner | done · 2026-12-13 |
+| Lab guidance: how-to steps, live click hint, empty-chart hint, nudge on the next control | done · 2026-12-13 · in lesson 0.1; required for every lab |
 
 ## Lessons
 
@@ -50,6 +52,14 @@ Build status of the course. Updated at the end of every build session.
   frozen as v1.0.
 
 ## Log
+
+- 2026-12-13 (later) — First pilot feedback, lesson 0.1 finished. Three changes: the lab
+  now explains itself (how-to steps, a line saying what a click does, a hint in the empty
+  chart, a nudge on the next control); formulas can be shown in math notation, on one
+  line, or both, and the learner is asked once; the note box at the end of a lesson has
+  no length limit and saves while typing. New dependency: KaTeX, loaded on demand, because
+  hand-written markup cannot typeset stacked fractions reliably. Saving to GitHub confirmed
+  for reading against the real API.
 
 - 2026-12-13 — GitHub Pages switched on for this repo (source: `main`, root). Settings now links straight to GitHub's token page.
 

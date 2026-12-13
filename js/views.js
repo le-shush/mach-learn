@@ -32,6 +32,7 @@
     const s = E.state, b = document.body.classList;
     document.documentElement.lang = s.lang; E.lang = s.lang;
     b.toggle('no-easy', !s.easy); b.toggle('lens', s.lens); b.toggle('crt', s.crt);
+    ['typeset', 'line', 'both'].forEach((m) => b.toggle('math-' + m, s.math === m));
   };
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#hud .tg button'); if (!b) return; const s = E.state;
@@ -137,7 +138,7 @@
 
       play(i) {
         const s = sec(i), P = L.predict;
-        s.body.innerHTML = '<p>' + E.t(L.play.intro) + '</p><div class="labroot"></div><div class="after"></div>';
+        s.body.innerHTML = '<p>' + E.t(L.play.intro) + '</p>' + (L.play.how ? '<div class="how"><b>' + E.s('how_h') + '</b><ol>' + L.play.how.map((x) => '<li>' + E.t(x) + '</li>').join('') + '</ol></div>' : '') + '<div class="labroot"></div><div class="after"></div>';
         const after = $('.after', s.body);
         const reveal = () => {
           const hit = st.a.predict === P.a;
@@ -152,9 +153,9 @@
 
       name(i) {
         const N = L.name, s = sec(i);
-        s.body.innerHTML = '<p class="key">' + E.t(N.key) + '</p><div class="easy"><b>' + E.s('easy_h') + '</b><span>' + E.t(N.easy) + '</span></div>' +
-          '<div class="formula">' + N.formula + '</div><dl class="legend">' + N.legend.map(([a, d]) => '<dt>' + a + '</dt><dd>' + E.t(d) + '</dd>').join('') + '</dl>' +
-          '<div class="warn"><b>' + E.s('warn_h') + '</b><span>' + E.t(N.warn) + '</span></div>';
+        s.body.innerHTML = '<p class="key">' + E.t(N.key) + '</p><div class="easy"><b>' + E.s('easy_h') + '</b><span>' + E.t(N.easy) + '</span></div>';
+        s.body.appendChild(E.formula(N.formula, N.tex, N.legend));
+        s.body.appendChild(E.el('<div class="warn"><b>' + E.s('warn_h') + '</b><span>' + E.t(N.warn) + '</span></div>'));
         addCont(s, i); return s;
       },
 
@@ -226,7 +227,7 @@
           D.body.forEach((b) => {
             if (b.h) s.body.appendChild(E.el('<p class="dh">' + E.t(b.h) + '</p>'));
             else if (b.p) s.body.appendChild(E.el('<p>' + E.t(b.p) + '</p>'));
-            else if (b.formula) s.body.appendChild(E.el('<div><div class="formula">' + b.formula + '</div><dl class="legend">' + b.legend.map(([a, d]) => '<dt>' + a + '</dt><dd>' + E.t(d) + '</dd>').join('') + '</dl></div>'));
+            else if (b.formula) s.body.appendChild(E.formula(b.formula, b.tex, b.legend));
             else if (b.fig) { const f = E.el('<div><div class="chart sm" role="img" aria-label="' + esc(E.t(b.aria)) + '"></div><p class="cap">' + E.t(b.cap) + '</p></div>'); s.body.appendChild(f); setTimeout(() => { if (f.isConnected) b.fig($('.chart', f)); }, 0); }
             else if (b.code) s.body.appendChild(E.code(b.code, { lens: b.lens }));
             else if (b.src) s.body.appendChild(E.el('<ul class="srcl">' + b.src.map((x) => '<li><a href="' + x.u + '" target="_blank" rel="noopener">' + esc(x.t) + '</a>' + (x.n ? ' · ' + E.t(x.n) : '') + '</li>').join('') + '</ul>'));
@@ -285,11 +286,12 @@
       const old = $('.fin', root); if (old) old.remove();
       const got = Object.keys(st.xp).reduce((a, k) => a + st.xp[k], 0), nx = E.nextUp(), nextOpen = nx && E.isOpen(nx.id);
       const el = E.el('<section class="fin" aria-label="' + esc(E.s('done_h')) + '"><h2>' + E.s('done_h') + ' ' + E.stars(st.stars, 2) + '</h2><p>' + E.s('done_xp', got, maxXp(L)) + '</p><p>' + E.s('done_review', L.check.length + (st.a.deep === 'done' ? L.deep.check.length : 0)) + (st.a.deep !== 'done' ? ' ' + E.s('done_deep') : '') + '</p>' +
-        '<div class="field"><label for="note">' + E.t(E.S.note_q) + '</label><input class="txt" id="note" type="text" maxlength="400" value="' + esc(st.a.note || '') + '"></div>' +
+        '<div class="field"><label for="note">' + E.t(E.S.note_q) + '</label><textarea class="txt" id="note" rows="5">' + esc(st.a.note || '') + '</textarea><span class="small" id="notesaved" role="status"></span></div>' +
         (nx && !nextOpen ? '<p>' + E.s('next_soon', E.num(nx.id) + ' ' + E.t(nx.title)) + '</p>' : '') +
         '<div class="cont">' + (nextOpen ? '<a class="btn" href="#' + nx.id + '">' + E.s('b_next_lesson') + '</a>' : '') + '<a class="btn' + (nextOpen ? ' ghost' : '') + '" href="#map">' + E.s('b_to_map') + '</a></div></section>');
       secs.appendChild(el);
-      $('#note', el).addEventListener('change', (e) => { st.a.note = e.target.value.trim(); E.store.save(true); });
+      let noteT; const keepNote = (e) => { clearTimeout(noteT); noteT = setTimeout(() => { st.a.note = e.target.value.trim(); E.store.save(true); const m = $('#notesaved', el); if (m) m.textContent = E.s('note_saved'); }, 700); };
+      $('#note', el).addEventListener('input', (e) => { const m = $('#notesaved', el); if (m) m.textContent = ''; keepNote(e); });
       if (scroll) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     function renderStep(i, scroll) {
@@ -304,7 +306,7 @@
   };
   E.S.do_err = { en: 'Python stopped with an error. The last line of the output says what went wrong and on which line.', es: 'Python se detuvo con un error. La última línea de la salida dice qué falló y en qué línea.' };
   E.S.deep_banked_t = { en: 'Banked. The full version waits here: the real maths, real library code, and where this idea breaks.', es: 'Guardada. La versión completa te espera aquí: las matemáticas reales, código de una librería real y dónde se rompe esta idea.' };
-  E.S.note_q = { en: 'What clicked? What did not? (optional; it shapes the next lessons)', es: '¿Qué te quedó claro? ¿Qué no? (opcional; sirve para ajustar las siguientes lecciones)' };
+  E.S.note_q = { en: 'What clicked? What did not? Write as much as you like; it shapes the next lessons. (optional)', es: '¿Qué te quedó claro? ¿Qué no? Escribe todo lo que quieras; sirve para ajustar las siguientes lecciones. (opcional)' };
 
   /* ---------- review ---------- */
   E.views.review = (root) => {
@@ -362,6 +364,7 @@
     root.innerHTML = '<div class="page"><h1>' + arcade(E.s('set_h')) + '</h1>' +
       '<h2>' + E.s('set_lang') + '</h2><div class="seg" role="group"><button data-lang="en" aria-pressed="' + (s.lang === 'en') + '">English</button><button data-lang="es" aria-pressed="' + (s.lang === 'es') + '">Español</button></div>' +
       '<h2>' + E.s('set_view') + '</h2><div class="tg" role="group" id="viewtg">' + [['easy', E.s('easy')], ['lens', E.s('lens')], ['crt', E.s('crt')]].map(([k, l]) => '<button data-pref="' + k + '" aria-pressed="' + !!s[k] + '">' + l + '</button>').join('') + '</div><p class="small">' + E.s('set_view_help') + '</p>' +
+      '<h2>' + E.s('set_math') + '</h2><div class="seg" role="group" id="mathtg">' + E.mathChoice() + '</div><p class="small">' + E.s('set_math_help') + '</p>' +
       '<h2>' + E.s('set_save_h') + '</h2>' + (st.inClaude ? '<p>' + E.s('set_save_claude') + '</p>' + status + '<p class="small">' + E.s('set_save_claude_gh') + '</p>' : '<p>' + E.s('set_save_lead') + '</p>' + status +
       '<form id="ghf" class="field" autocomplete="off"><label for="gho">' + E.s('set_owner') + '</label><input class="txt" id="gho" value="' + esc(g.owner) + '" spellcheck="false">' +
       '<label for="ghr">' + E.s('set_repo') + '</label><input class="txt" id="ghr" value="' + esc(g.repo) + '" placeholder="mach-learn-data" spellcheck="false">' +
@@ -373,6 +376,7 @@
       '<h2>' + E.s('set_file_h') + '</h2><div class="cont"><button class="btn ghost" id="bExp">' + E.s('b_export') + '</button><button class="btn ghost" id="bCopy">' + E.s('b_copy') + '</button><label class="btn ghost" for="imp">' + E.s('b_import') + '</label><input id="imp" type="file" accept=".json,application/json" hidden></div><p class="small">' + E.s('copy_help') + '</p><textarea class="codeedit" id="copyout" readonly hidden aria-label="progress.json"></textarea>' +
       '<h2>' + E.s('set_reset_h') + '</h2><div class="cont" id="rst"><button class="btn ghost" id="bReset">' + E.s('b_reset') + '</button></div></div>';
     $$('[data-lang]', root).forEach((b) => b.addEventListener('click', () => { s.lang = b.dataset.lang; st.savePrefs(); E.applyPrefs(); E.render(); }));
+    $('#mathtg', root).addEventListener('click', (e) => { const b = e.target.closest('[data-math]'); if (!b) return; E.math.set(b.dataset.math); E.render(); });
     $('#viewtg', root).addEventListener('click', (e) => { const b = e.target.closest('[data-pref]'); if (!b) return; s[b.dataset.pref] = !s[b.dataset.pref]; st.savePrefs(); E.applyPrefs(); E.render(); });
     if ($('#ghf', root)) {
       $('#ghf', root).addEventListener('submit', async (e) => {

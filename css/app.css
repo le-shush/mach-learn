@@ -215,3 +215,31 @@ label.btn{display:inline-block}
 .tile b span{display:inline;font:inherit}
 @media (max-width:700px){.hud{position:static}.sec,.fin{scroll-margin-top:10px}}
 .fin .field{margin-bottom:14px}
+
+/* ---------- formulas: math notation, one line, or both ---------- */
+.fx{margin:0 0 14px}
+.fxbox{border:1px solid var(--line);background:var(--bg);margin:0 0 6px;overflow-x:auto}
+.fxbox .formula{border:0;margin:0;background:none}
+.fxm{color:var(--yellow);font-size:19px;padding:14px 16px 6px;min-height:30px}
+.fxm .katex-display{margin:0;text-align:left}.fxm .katex-display>.katex{text-align:left}
+.fxl{display:none;font:400 11px/1 var(--mono);color:var(--mute);margin-right:10px}
+body.math-both .fx:not(.fx-line) .formula{font-size:14px;font-weight:400;color:var(--dim);padding-top:4px}
+body.math-both .fx:not(.fx-line) .fxl{display:inline}
+body.math-typeset .fx:not(.fx-line) .formula{display:none}
+body.math-typeset .fxm{padding-bottom:14px}
+body.math-line .fxm{display:none}
+body.nomath .fxm{display:none}
+body.nomath .fx .formula{display:block;font-size:18px;font-weight:600;color:var(--yellow);padding-top:12px}
+body.nomath .fxl{display:none}
+.fx .legend{margin-bottom:0}
+.fxask{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px dashed var(--line2);padding:9px 12px;margin:10px 0 0;font:400 13px/1.4 var(--mono);color:var(--text)}
+.fxask .seg button{padding:7px 10px;font-size:12px}
+/* ---------- labs: how-to strip, live click hint, nudge on the next control ---------- */
+.how{border:1px solid var(--line);background:var(--panel2);padding:10px 14px;margin:0 0 14px}
+.how b{font:700 12px/1.3 var(--mono);color:var(--amber)}
+.how ol{margin:6px 0 0;padding-left:22px;font-size:15px}.how li{margin:2px 0;max-width:70ch}
+.clickhint{font:600 13px/1.4 var(--mono);color:var(--text);margin:0 0 8px;min-height:19px;max-width:none}
+.nudge{outline:2px solid var(--yellow);outline-offset:3px;animation:nudge 1.1s steps(2,jump-none) infinite}
+@keyframes nudge{50%{outline-color:transparent}}
+@media (prefers-reduced-motion:reduce){.nudge{animation:none}}
+textarea.txt{resize:vertical;min-height:110px;font:400 15px/1.5 var(--sans)}
