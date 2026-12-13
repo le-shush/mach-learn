@@ -14,7 +14,8 @@ later in a mixed review.
 
 ## Run it
 
-It is a static site with no build step. Serve the folder with anything:
+The site is published from this repo with GitHub Pages, at `https://<owner>.github.io/mach-learn/`.
+It is a static site with no build step, so any web server works too:
 
 ```
 python3 -m http.server 8000      # then open http://localhost:8000

@@ -10,7 +10,8 @@ Build status of the course. Updated at the end of every build session.
 | Two languages (EN/ES), easy mode, Code Lens, CRT overlay | done |
 | Saving at the app's own address: browser copy + private GitHub repo, merge on conflict, backup file, reset | done · tested against a stand-in for the GitHub API; first real connection still to do |
 | Saving inside Claude: the page's own database, one private document per viewer, live merge between devices | done · 2026-12-12 · confirmed with real progress written from one device and read on another |
-| Installable app: manifest, icons, offline copy (service worker) | done · 2026-12-12 · tested on localhost, including an offline reload; waits for the site to be switched on |
+| Installable app: manifest, icons, offline copy (service worker) | done · 2026-12-12 · tested on localhost, including an offline reload |
+| The app's own address: GitHub Pages, published from `main` on every push | switched on 2026-12-13 |
 | Spaced review (1, 3, 7, 21, 60 days), mixed across lessons | done |
 | XP, stars, weekly streak with two forgiven weeks | done · third star waits for the first boss lab |
 | Sonic boom on completing a Mach | done · fires when every lesson of a Mach is done |
@@ -32,7 +33,6 @@ Build status of the course. Updated at the end of every build session.
 
 ## Open decisions ⚑
 
-- Where the app is served from (GitHub Pages on this repo is the plan; not switched on yet).
 - A licence for this repo's own code and lesson text.
 - Hosted database for when the app is shared with other learners (see `docs/METHOD.md` §6).
 - Electives after Mach 10: tables and forecasting, recommenders, speech and music, reinforcement learning.
@@ -50,6 +50,8 @@ Build status of the course. Updated at the end of every build session.
   frozen as v1.0.
 
 ## Log
+
+- 2026-12-13 — GitHub Pages switched on for this repo (source: `main`, root). Settings now links straight to GitHub's token page.
 
 - 2026-12-12 (later) — Python froze inside the Claude page: the full CPython build could
   not download its files there and its loader never gave up. Replaced by Skulpt. Added
