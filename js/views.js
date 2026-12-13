@@ -367,7 +367,7 @@
       '<h2>' + E.s('set_math') + '</h2><div class="seg" role="group" id="mathtg">' + E.mathChoice() + '</div><p class="small">' + E.s('set_math_help') + '</p>' +
       '<h2>' + E.s('set_save_h') + '</h2>' + (st.inClaude ? '<p>' + E.s('set_save_claude') + '</p>' + status + '<p class="small">' + E.s('set_save_claude_gh') + '</p>' : '<p>' + E.s('set_save_lead') + '</p>' + status +
       '<form id="ghf" class="field" autocomplete="off"><label for="gho">' + E.s('set_owner') + '</label><input class="txt" id="gho" value="' + esc(g.owner) + '" spellcheck="false">' +
-      '<label for="ghr">' + E.s('set_repo') + '</label><input class="txt" id="ghr" value="' + esc(g.repo) + '" placeholder="mach-learn-data" spellcheck="false">' +
+      '<label for="ghr">' + E.s('set_repo') + '</label><input class="txt" id="ghr" value="' + esc(g.repo || 'mach-learn-data') + '" spellcheck="false">' +
       '<label for="ghp">' + E.s('set_path') + '</label><input class="txt" id="ghp" value="' + esc(g.path) + '" spellcheck="false">' +
       '<label for="ght">' + E.s('set_token') + '</label><input class="txt" id="ght" type="password" autocomplete="off" placeholder="' + (hasTok ? esc(E.s('set_token_saved')) : 'github_pat_…') + '">' +
       '<p class="small">' + E.s('set_token_help') + '</p>' +
@@ -381,7 +381,10 @@
     if ($('#ghf', root)) {
       $('#ghf', root).addEventListener('submit', async (e) => {
         e.preventDefault(); g.owner = $('#gho', root).value.trim(); g.repo = $('#ghr', root).value.trim(); g.path = $('#ghp', root).value.trim() || 'progress.json';
-        const t = $('#ght', root).value.trim(); if (t) st.setToken(t); st.savePrefs(); await st.pull(); E.applyPrefs(); E.render();
+        const t = $('#ght', root).value.trim(); if (t) st.setToken(t); st.savePrefs();
+        const missing = !g.owner ? 'set_owner' : !g.repo ? 'set_repo' : !st.token() ? 'miss_token' : null;
+        await st.pull(); E.applyPrefs(); E.render();
+        if (missing) E.toast(E.s('miss', E.s(missing).split(' (')[0]), true);
       });
       $('#bSync', root).addEventListener('click', async () => { await st.pull(); E.applyPrefs(); E.render(); });
       $('#bForget', root).addEventListener('click', () => { st.setToken(''); st.set('off'); E.render(); });

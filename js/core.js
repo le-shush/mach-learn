@@ -136,6 +136,7 @@
     set_math_help: { en: 'Math notation is how a textbook writes it, with fractions stacked. One line is how you would type it in code. Every formula in the course follows this choice.', es: 'La notación matemática es como la escribe un libro de texto, con las fracciones apiladas. Una línea es como la escribirías en código. Todas las fórmulas del curso siguen esta elección.' },
     how_h: { en: 'how this lab works', es: 'cómo funciona este laboratorio' },
     note_saved: { en: 'saved', es: 'guardado' },
+    miss: { en: 'Still missing: {0}', es: 'Todavía falta: {0}' }, miss_token: { en: 'Access token', es: 'Token de acceso' },
     sync_last: { en: 'last saved {0}', es: 'último guardado {0}' },
     nf_h: { en: 'Nothing here', es: 'Aquí no hay nada' }, nf_t: { en: 'That page does not exist.', es: 'Esa página no existe.' },
     boom_sub: { en: 'SOUND BARRIER BROKEN', es: 'BARRERA DEL SONIDO ROTA' }
