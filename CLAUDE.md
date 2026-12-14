@@ -80,6 +80,10 @@ E.lesson({
         steps: [                              //    fill a blank → write a few lines.
           { kind: 'predict', title, code, ops: ['*'], q: {id,q,o,a,w,n}, runNote },
           { kind: 'edit', title, task, code, check(out, code) → true | {en,es}, done } ] },
+                                              //    `edit` covers three rungs: change a value, fill a `____`
+                                              //    blank, write lines under `#` comments. Apart from an unfilled
+                                              //    blank, starter code must run without an error, and `check`
+                                              //    answers each expected mistake with its own hint.
   deep: { mins: 5,                            // 7. optional, bankable. 300–500 words, in this order:
           body: [ {h}, {p}, {formula, tex, legend},// the maths (symbols defined) · ONE figure ·
                   {fig(el), aria, cap},       //    real library code · where it breaks ·
@@ -125,6 +129,13 @@ asked once, under the first formula they meet. Draw formulas only with
   empty chart; and the `.nudge` class on the control to use next.
 - Say in plain words what each axis means for the thing being plotted ("further right
   is a faster tempo"), in `how` or as faint labels in the plot's corners.
+- A lab without a chart (0.2 and 0.3 are built from buttons that each write one line of
+  Python) follows the same rules: the line above it says what the main button will do
+  right now, the empty state says how to start, and the next control carries `.nudge`.
+  No nudges once `api.done` is true. Show the Python each press produces, and show real
+  Python error names (`IndexError`, `NameError`) when the learner causes one.
+- `crateHtml(name, values, opts)` in `js/worlds/m0.js` draws a list as a row of numbered
+  cells with a name tag. Reuse it whenever a lesson shows a list.
 
 - Mount into the element you are given; keep state in `api.mem`; stop any animation
   when `root.isConnected` is false; respect `prefers-reduced-motion`.

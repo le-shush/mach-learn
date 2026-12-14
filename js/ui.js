@@ -33,7 +33,7 @@
   /* ---------- code blocks with Code Lens ---------- */
   const KW = new Set('def return for in if else elif while import from as True False None and or not class lambda with try except pass break continue'.split(' '));
   const BI = new Set('print range len round sum min max abs int float str list dict zip enumerate type sorted'.split(' '));
-  const OPKEY = { '=': 'assign', '==': 'eq', '*': 'mul', '**': 'pow', '+': 'add', '-': 'sub', '/': 'div', ':': 'colon' };
+  const OPKEY = { '=': 'assign', '==': 'eq', '*': 'mul', '**': 'pow', '+': 'add', '-': 'sub', '/': 'div', ':': 'colon', '[': 'index' };
   const RX = /(#[^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)|(==|!=|<=|>=|\*\*|[=+\-*\/%<>():,\[\].{}])|(\s+)/g;
   // Returns a <pre>. opt.lens = {name: {t, d:{en,es}}} adds lesson-specific words; opt.ops = ['='] underlines operators.
   E.code = (src, opt) => {

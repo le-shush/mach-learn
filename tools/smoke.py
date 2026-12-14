@@ -5,7 +5,7 @@
 
 The app is served from memory under http://app.test/, so no web server is needed.
 Requests to other hosts are blocked, which also proves the shell works offline
-(Python cells load Pyodide from a CDN and are not exercised here).
+(Python cells load Skulpt from a CDN and are not exercised here).
 """
 import asyncio, os, sys
 from playwright.async_api import async_playwright

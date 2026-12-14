@@ -243,3 +243,48 @@ body.nomath .fxl{display:none}
 @keyframes nudge{50%{outline-color:transparent}}
 @media (prefers-reduced-motion:reduce){.nudge{animation:none}}
 textarea.txt{resize:vertical;min-height:110px;font:400 15px/1.5 var(--sans)}
+/* ---------- labs 0.2 and 0.3: a list drawn as a crate, name tags, stepping through code ---------- */
+.crate{display:flex;align-items:flex-start;gap:8px 10px;margin:0 0 6px}
+.tag{display:inline-block;font:700 12px/1 var(--mono);color:var(--bg);background:var(--yellow);padding:5px 8px 5px 13px;clip-path:polygon(8px 0,100% 0,100% 100%,8px 100%,0 50%);white-space:nowrap}
+.crate>.tag{margin-top:12px}
+.cwrap{flex:1;min-width:0}
+.cells{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(42px,64px);gap:6px}
+.cell{border:1px solid var(--line2);background:var(--bg);text-align:center;padding:9px 0 0;min-width:0}
+.cell b{display:block;font:700 17px/1.2 var(--mono);color:var(--text)}
+.cell .idx{display:block;font:400 11px/1.5 var(--mono);color:var(--dim);border-top:1px dotted var(--line2);margin-top:7px}
+.cell.pt{border-color:var(--amber)}.cell.pt .idx{color:var(--amber);font-weight:700}
+.cell.on{background:var(--panel2);box-shadow:inset 0 0 0 2px var(--amber)}
+.cell.void{border-style:dashed}.cell.void b{color:var(--mute);font-weight:400}
+.ptrs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(42px,64px);gap:6px;min-height:22px;margin:2px 0 4px;font:700 12px/1.6 var(--mono);color:var(--amber);text-align:center}
+.cells.none{display:block;border:1px dashed var(--line2);padding:12px;font:400 13px/1.4 var(--mono);color:var(--dim)}
+.deck{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line);background:var(--bg);padding:10px 12px;margin:0 0 12px}
+.deck b{font:700 28px/1 var(--mono);color:var(--yellow);font-variant-numeric:tabular-nums}
+.deck b.none{font:400 13px/1.4 var(--mono);color:var(--mute)}
+.deck .small{margin-left:auto}
+.stepper{display:inline-flex;align-items:stretch}
+.stepper>span{font:400 12px/36px var(--mono);color:var(--dim);margin-right:8px}
+.stepper button{border:1px solid var(--line2);background:none;color:var(--amber);font:700 16px/1 var(--mono);width:38px;height:36px;cursor:pointer}
+.stepper button:hover{border-color:var(--amber)}
+.stepper code{min-width:3.4ch;text-align:center;font:700 16px/34px var(--mono);border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);color:var(--text)}
+.said{font-size:14px;border-left:3px solid var(--line2);padding:2px 0 2px 10px;margin:4px 0 0;min-height:44px;max-width:none}
+.said.bad{border-color:var(--red)}.said .pyerr{display:block;font:600 13px/1.5 var(--mono);color:var(--red)}
+.memt{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;margin:0;font:400 13px/1.4 var(--mono);color:var(--text)}
+.memt dt{justify-self:start}.memt dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.memt dd.none{color:var(--mute)}
+.side .dh{margin:0 0 6px}
+.side pre.code{font-size:13px;line-height:1.6;padding:10px 12px;max-height:214px;overflow:auto}
+pre.code.prog{font-size:14px;margin:0 0 10px}
+.prog .ln{display:block;padding:0 8px;margin:0 -8px;border-left:3px solid transparent;min-height:1.7em}
+.prog .ln.on{background:var(--line);border-left-color:var(--amber)}
+.seg.codes{flex-wrap:wrap}.seg.codes button{font-weight:600;white-space:nowrap}
+.trace{width:100%;border-collapse:collapse;font:400 13px/1.5 var(--mono);color:var(--text)}
+.trace th{font-weight:400;color:var(--dim);text-align:right;padding:2px 8px;border-bottom:1px solid var(--line2)}
+.trace td{text-align:right;padding:2px 8px;border-bottom:1px dotted var(--line);font-variant-numeric:tabular-nums}
+.trace th:first-child,.trace td:first-child{text-align:left}
+.trace td.none{text-align:left;color:var(--mute)}
+.chart.fig{height:auto;padding:16px 14px 12px}
+.ruler{display:grid;grid-template-columns:auto repeat(5,minmax(38px,64px));gap:4px 6px;align-items:center;font:400 12px/1.4 var(--mono);color:var(--dim);text-align:center}
+.ruler .lab0{text-align:right;padding-right:6px}
+.ruler .v{border:1px solid var(--line2);font:700 16px/1 var(--mono);color:var(--text);padding:10px 0}
+.ruler .p{color:var(--amber)}.ruler .m{color:var(--text)}
+@media (max-width:700px){.deck .small{margin-left:0;width:100%}.crate{flex-direction:column;gap:6px}.crate>.tag{margin-top:0}.cwrap{width:100%}}

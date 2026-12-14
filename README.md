@@ -10,7 +10,7 @@ prediction, a lab you play with, the idea named, a check, a few lines of Python,
 optional deep dive, a bit of history, and a one-line wrap. Questions come back days
 later in a mixed review.
 
-**Status:** pilot. The app shell and lesson 0.1 are built. See [`PROGRESS.md`](PROGRESS.md).
+**Status:** pilot. The app shell and lessons 0.1 to 0.3 are built. See [`PROGRESS.md`](PROGRESS.md).
 
 ## Run it
 

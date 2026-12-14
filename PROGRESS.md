@@ -18,15 +18,16 @@ Build status of the course. Updated at the end of every build session.
 | Python in the browser (Skulpt 1.2.0 from jsDelivr) | done · confirmed running inside the Claude page |
 | `#diag`: what works where this copy is running | done |
 | Formulas in math notation, on one line, or both (KaTeX 0.19.1 from jsDelivr), chosen by the learner | done · 2026-12-13 |
-| Lab guidance: how-to steps, live click hint, empty-chart hint, nudge on the next control | done · 2026-12-13 · in lesson 0.1; required for every lab |
+| Lab guidance: how-to steps, live click hint, empty-chart hint, nudge on the next control | done · 2026-12-13 · in every lab; required |
+| Python gym: 14 entries in six groups (lists, `-` and `/` added with lessons 0.2 and 0.3) | done |
 
 ## Lessons
 
 | Lesson | Status |
 |---|---|
 | 0.1 What a model is | built · 2026-12-12 |
-| 0.2 Python: names and lists | next |
-| 0.3 Python: loops and functions | next |
+| 0.2 Python: names and lists | built · 2026-12-14 |
+| 0.3 Python: loops and functions | built · 2026-12-14 |
 | 0.4 Teach it to see | next |
 | 0.5 A taste of what is coming | next |
 | 0.6 Set up your Mac | next |
@@ -52,6 +53,28 @@ Build status of the course. Updated at the end of every build session.
   frozen as v1.0.
 
 ## Log
+
+- 2026-12-14 (later) — Lessons 0.2 and 0.3, built with the first pilot feedback applied
+  from the start. Both labs have no chart: the learner presses buttons that each write one
+  line of Python. 0.2: a crate (a list) and a deck (a name); reading by position, the
+  IndexError, moving a name with `bpm = bpm + 4`. 0.3: a four-line program stepped one line
+  at a time, with the line inside the loop chosen by the learner, then the same loop packed
+  into a function and handed other lists. Each lab has the how-to steps, a line that says
+  what the main button will do right now, a hint in the empty state and a nudge on the
+  next control. Formulas are written both ways (a list as a vector, a table as a matrix,
+  Σ as a loop, the mean). The code ladders have four rungs: predict, change a value, fill
+  a blank, write lines. Played start to finish at 1280 px in English and 390 px in
+  Spanish, including 30 expected mistakes in the exercises, keyboard-only lab control and
+  reduced motion; no console errors; 90 of 90 XP reachable in each. Lore facts and all
+  links checked that day (Dijkstra's EWD 831; Thompson's `=` in B; Python's start and
+  name; Euler's Σ; Lovelace's notes; Wilkes, Wheeler and Gill's subroutine). Code boxes
+  now open tall enough to show their whole program. No new dependency.
+
+- 2026-12-14 — The site showed a blank page for a few hours: it was answering with empty
+  files (the stylesheet and one script arrived with no content), while the files in this
+  repo were intact. Publishing again restored them. Cause not established. The offline
+  copy (`sw.js`, cache v2) now never keeps or serves an empty file and falls back to the
+  last good copy.
 
 - 2026-12-13 (later) — First pilot feedback, lesson 0.1 finished. Three changes: the lab
   now explains itself (how-to steps, a line saying what a click does, a hint in the empty

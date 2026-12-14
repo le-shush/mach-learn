@@ -198,7 +198,7 @@
             if (done) after();
           } else if (S.kind === 'edit') {
             w.appendChild(E.el('<p>' + E.t(S.task) + '</p>'));
-            const box = E.el('<div class="runbox"><textarea class="codeedit" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Python">' + esc(d['c' + k] || S.code) + '</textarea>' +
+            const box = E.el('<div class="runbox"><textarea class="codeedit" style="height:' + Math.max(150, (S.code.split('\n').length + 2) * 24 + 26) + 'px" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Python">' + esc(d['c' + k] || S.code) + '</textarea>' +
               '<div class="cont"><button class="btn" data-run>' + E.s('b_run') + '</button><button class="btn ghost" data-reset>' + E.s('b_reset_code') + '</button></div><pre class="out" aria-label="' + E.s('out_h') + '">' + E.s('out_empty') + '</pre><p class="why" role="status"></p></div>');
             w.appendChild(box);
             const ta = $('textarea', box), why = $('.why', box);
